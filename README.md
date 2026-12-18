@@ -11,6 +11,8 @@ pip install -e .            # add '.[anthropic]' or '.[openai]' for a real model
 python lessons/01_prompts_models_parsers.py
 ```
 
+> This repo is a **learning lab** (standalone scripts), not an application. New to the terms? Read [CONCEPTS.md](CONCEPTS.md) first: a glossary of state, node, edge, reducer, checkpointer and more, linked to the lesson for each.
+
 ## Curriculum
 Read each file top to bottom: the comments are the textbook. Run it, then break it.
 
