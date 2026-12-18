@@ -1,0 +1,13 @@
+[project]
+name = "lab"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["langchain>=1.0", "langchain-core", "langgraph>=1.0", "python-dotenv", "pytest", "grandalf"]
+
+[project.optional-dependencies]
+# Only needed if you want to run the lessons against a REAL model:
+anthropic = ["langchain-anthropic"]
+openai = ["langchain-openai"]
+
+[tool.setuptools]
+packages = ["lab"]

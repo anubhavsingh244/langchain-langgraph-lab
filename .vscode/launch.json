@@ -1,0 +1,25 @@
+{
+  // Open any lesson, set a breakpoint (click left of a line number), press F5.
+  // Variables panel shows `state` inside LangGraph nodes; Debug Console lets you evaluate expressions.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug current lesson",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${file}",
+      "console": "integratedTerminal",
+      "justMyCode": false,   // false = you can also step INTO langchain/langgraph source
+      "env": { "TRACE": "0", "PAUSE": "0" }
+    },
+    {
+      "name": "Debug current lesson (TRACE=1)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${file}",
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "env": { "TRACE": "1" }
+    }
+  ]
+}
