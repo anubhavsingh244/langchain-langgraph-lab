@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LangGraph Playground</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1c2230; --mute:#6b7385; --line:#e3e6ec; --acc:#3b5bdb;
+          --agent:#3b5bdb; --tools:#0b8a5c; --approve:#c2410c; --user:#eef2ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); height:100vh; display:flex; flex-direction:column; }
+  header { padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:17px; margin:0; }
+  header .badge { font-size:12px; padding:2px 8px; border-radius:99px; background:#eef2ff; color:var(--acc); }
+  header .spacer { flex:1; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--card); padding:6px 12px; border-radius:8px; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:16px; padding:16px 20px; }
+  @media (max-width:860px){ main { grid-template-columns:1fr; overflow:auto; } }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; display:flex; flex-direction:column; min-height:0; }
+  .panel > h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin:0; padding:10px 14px; border-bottom:1px solid var(--line); }
+  .scroll { overflow:auto; padding:12px 14px; flex:1; min-height:0; }
+  .msg { max-width:85%; margin:0 0 10px; padding:8px 12px; border-radius:12px; white-space:pre-wrap; }
+  .msg.human { margin-left:auto; background:var(--user); }
+  .msg.ai { background:#f1f3f6; }
+  .msg.tool { font:13px ui-monospace,Menlo,Consolas,monospace; background:#ecfdf5; color:#065f46; max-width:100%; }
+  .msg.call { font:13px ui-monospace,Menlo,Consolas,monospace; background:#eff6ff; color:#1e3a8a; max-width:100%; }
+  .approval { border:2px solid var(--approve); background:#fff7ed; border-radius:12px; padding:12px; margin:0 0 10px; }
+  .approval pre { margin:6px 0 10px; white-space:pre-wrap; font-size:13px; }
+  .approval .row { display:flex; gap:8px; }
+  form { display:flex; gap:8px; padding:12px 14px; border-top:1px solid var(--line); }
+  input[type=text] { flex:1; font:inherit; padding:9px 12px; border:1px solid var(--line); border-radius:8px; }
+  .chips { padding:0 14px 10px; display:flex; flex-wrap:wrap; gap:6px; }
+  .chips button { font-size:13px; padding:3px 10px; border-radius:99px; color:var(--mute); }
+  .right { display:grid; grid-template-rows:minmax(0,1.2fr) minmax(0,1fr); gap:16px; min-height:0; }
+  .step { display:flex; gap:8px; align-items:baseline; margin:0 0 8px; font-size:13px; animation:in .25s ease; }
+  @keyframes in { from {opacity:0; transform:translateY(4px);} to {opacity:1; transform:none;} }
+  .chip { flex:none; font:600 12px ui-monospace,Menlo,Consolas,monospace; color:#fff; padding:1px 8px; border-radius:6px; background:var(--mute); }
+  .chip.agent { background:var(--agent); } .chip.tools { background:var(--tools); } .chip.approve { background:var(--approve); }
+  .step .what { color:var(--ink); overflow-wrap:anywhere; } .step .what small { color:var(--mute); }
+  .run { color:var(--mute); font-size:12px; text-transform:uppercase; letter-spacing:.05em; margin:10px 0 6px; }
+  pre.graph { margin:0; font-size:11px; line-height:1.15; color:#334155; }
+  .empty { color:var(--mute); font-size:13px; }
+  .tabs { display:flex; gap:4px; padding:6px 10px 0; border-bottom:1px solid var(--line); }
+  .tabs button { border:none; border-bottom:2px solid transparent; border-radius:0; background:none; color:var(--mute); }
+  .tabs button.on { color:var(--ink); border-bottom-color:var(--acc); }
+  .state { font:12px ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LangGraph Playground</h1>
+  <span class="badge" id="mode">…</span>
+  <span class="spacer"></span>
+  <span style="color:var(--mute);font-size:13px">thread: <code id="tid"></code></span>
+  <button id="newchat">New chat</button>
+</header>
+<main>
+  <section class="panel">
+    <h2>Chat</h2>
+    <div class="scroll" id="chat"></div>
+    <div class="chips" id="chips"></div>
+    <form id="form">
+      <input type="text" id="input" placeholder="Ask something…" autocomplete="off" autofocus>
+      <button class="primary" id="send">Send</button>
+    </form>
+  </section>
+  <div class="right">
+    <section class="panel">
+      <h2>Live trace: which node ran</h2>
+      <div class="scroll" id="trace"><div class="empty">Send a message and watch the graph run, node by node.</div></div>
+    </section>
+    <section class="panel">
+      <div class="tabs"><button class="on" data-t="graph">Graph</button><button data-t="state">Thread state</button></div>
+      <div class="scroll"><pre class="graph" id="graph"></pre><div class="state" id="state" hidden></div></div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let thread = localStorage.getItem("thread") || newId();
+let busy = false, runNo = 0, pending = false;   // pending = waiting for the human to approve/deny
+function newId(){ const t = "t-" + Math.random().toString(36).slice(2,8); localStorage.setItem("thread", t); return t; }
+const SAMPLES = ["what is 12 * (3 + 4)?", "weather in Tokyo", "email bob@example.com saying lunch at 1?", "my name is Ada", "what is my name?"];
+
+function bubble(cls, text){ const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text; $("chat").append(d); $("chat").scrollTop = 1e9; return d; }
+function fmtArgs(a){ return Object.entries(a).map(([k,v]) => `${k}=${JSON.stringify(v)}`).join(", "); }
+
+function renderMessage(m){
+  if (m.role === "human") bubble("human", m.content);
+  else if (m.role === "tool") bubble("tool", `🔧 ${m.name} → ${m.content}`);
+  else if (m.role === "ai") {
+    m.tool_calls.forEach(c => bubble("call", `→ calling ${c.name}(${fmtArgs(c.args)})`));
+    if (m.content) bubble("ai", m.content);
+  }
+}
+function step(node, html){
+  const d = document.createElement("div"); d.className = "step";
+  d.innerHTML = `<span class="chip ${node}">${node}</span><span class="what">${html}</span>`;
+  $("trace").append(d); $("trace").scrollTop = 1e9;
+}
+const esc = s => String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function describe(ev){
+  const m = ev.messages[ev.messages.length-1];
+  if (!m && ev.node === "approve") return `human approved <small>→ tools</small>`;
+  if (!m) return "<small>no message update</small>";
+  if (ev.node === "agent") return m.tool_calls.length
+      ? `LLM asked for tool <b>${esc(m.tool_calls.map(c=>c.name).join(", "))}</b> <small>→ router sends us to ${m.tool_calls.some(c=>c.name==="send_email")?"approve":"tools"}</small>`
+      : `LLM answered <small>→ no tool calls → END</small>`;
+  if (ev.node === "tools") return ev.messages.map(x=>`ran <b>${esc(x.name)}</b> → ${esc(x.content)}`).join("<br>") + " <small>→ back to agent</small>";
+  if (ev.node === "approve") return `human said no <small>→ back to agent</small>`;
+  return esc(JSON.stringify(m));
+}
+
+async function run(body){
+  if (busy) return; busy = true; $("send").disabled = true;
+  const hdr = document.createElement("div"); hdr.className = "run"; hdr.textContent = `run ${++runNo}`;
+  if ($("trace").querySelector(".empty")) $("trace").innerHTML = "";
+  $("trace").append(hdr);
+  try {
+    const res = await fetch("/api/chat", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({thread_id: thread, ...body})});
+    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+    while (true){
+      const {value, done} = await reader.read(); if (done) break;
+      buf += dec.decode(value, {stream:true});
+      let i; while ((i = buf.indexOf("\n")) >= 0){ const line = buf.slice(0,i); buf = buf.slice(i+1); if (line.trim()) handle(JSON.parse(line)); }
+    }
+  } catch(e){ bubble("ai", "Network error: " + e); }
+  busy = false; $("send").disabled = false; $("input").focus(); refreshState();
+}
+
+function handle(ev){
+  if (ev.type === "node"){ ev.messages.forEach(m => renderMessage(m)); step(ev.node, describe(ev)); }
+  else if (ev.type === "interrupt"){
+    pending = true; $("input").placeholder = "Approve or deny the request above first…";
+    step("approve", "<b>paused</b>: waiting for a human <small>(interrupt)</small>");
+    const card = document.createElement("div"); card.className = "approval";
+    card.innerHTML = `<b>Approval needed</b><pre>${ev.payload.calls.map(c=>esc(c.name)+"("+esc(fmtArgs(c.args))+")").join("\n")}</pre>
+      <div class="row"><button class="primary" data-d="yes">Approve</button><button data-d="no">Deny</button></div>`;
+    card.querySelectorAll("button").forEach(b => b.onclick = () => { card.querySelectorAll("button").forEach(x=>x.disabled=true);
+      card.querySelector("pre").insertAdjacentText("afterend", b.dataset.d === "yes" ? "✔ approved" : "✖ denied");
+      pending = false; $("input").placeholder = "Ask something…"; busy = false; run({resume: b.dataset.d}); });
+    $("chat").append(card); $("chat").scrollTop = 1e9;
+  }
+  else if (ev.type === "error") bubble("ai", "⚠ " + ev.error);
+  else if (ev.type === "done") step("END", ev.next.length ? `<small>paused, next: ${esc(ev.next.join(", "))}</small>` : "<small>finished</small>");
+}
+
+async function refreshState(){
+  const s = await (await fetch("/api/state?thread_id=" + thread)).json();
+  $("state").textContent = `next: [${s.next.join(", ")}]\nmessages: ${s.messages.length}\n\n` +
+    s.messages.map((m,i)=>`${i}. ${m.role}${m.name?"("+m.name+")":""}: ${m.content || m.tool_calls.map(c=>c.name+"("+fmtArgs(c.args)+")").join(", ")}`).join("\n");
+}
+async function restore(){
+  const s = await (await fetch("/api/state?thread_id=" + thread)).json();
+  s.messages.forEach(renderMessage); refreshState();
+}
+
+$("form").onsubmit = e => { e.preventDefault(); const t = $("input").value.trim(); if (!t || busy || pending) return; $("input").value = ""; bubble("human", t); run({message: t}); };
+$("newchat").onclick = () => { thread = newId(); $("tid").textContent = thread; $("chat").innerHTML = ""; $("trace").innerHTML = '<div class="empty">New thread: the agent has no memory of the old one.</div>'; runNo = 0; refreshState(); };
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  $("graph").hidden = b.dataset.t !== "graph"; $("state").hidden = b.dataset.t !== "state"; });
+SAMPLES.forEach(s => { const b = document.createElement("button"); b.type = "button"; b.textContent = s; b.onclick = () => { $("input").value = s; $("input").focus(); }; $("chips").append(b); });
+
+$("tid").textContent = thread;
+fetch("/api/graph").then(r => r.json()).then(g => { $("graph").textContent = g.ascii; $("mode").textContent = g.real_model ? "real model" : "offline demo model"; });
+restore();
+</script>
+</body>
+</html>

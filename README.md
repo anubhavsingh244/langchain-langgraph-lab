@@ -11,7 +11,7 @@ pip install -e .            # add '.[anthropic]' or '.[openai]' for a real model
 python lessons/01_prompts_models_parsers.py
 ```
 
-> This repo is a **learning lab** (standalone scripts), not an application. New to the terms? Read [CONCEPTS.md](CONCEPTS.md) first: a glossary of state, node, edge, reducer, checkpointer and more, linked to the lesson for each.
+> This repo has two parts: a **learning lab** (the 12 lesson scripts) and a small **web app**, the [LangGraph Playground](#the-app-langgraph-playground), that puts those ideas to work. New to the terms? Read [CONCEPTS.md](CONCEPTS.md) first: a glossary of state, node, edge, reducer, checkpointer and more, linked to the lesson for each.
 
 ## Curriculum
 Read each file top to bottom: the comments are the textbook. Run it, then break it.
@@ -30,6 +30,21 @@ Read each file top to bottom: the comments are the textbook. Run it, then break 
 | 10 | `langgraph_human_in_the_loop` | `interrupt`, `Command(resume=)`, static breakpoints |
 | 11 | `langgraph_debugging_toolkit` | debug/custom streams, retries, crash recovery, cheat sheet |
 | 12 | `capstone_multi_agent` | supervisor, subgraphs, `Command(goto=)` |
+
+## The app: LangGraph Playground
+A chat app whose backend is a LangGraph agent (`app/agent.py`, lessons 08-10 combined), with a
+FastAPI server (`app/server.py`) and a one-page UI (`app/static/index.html`, no build step).
+
+```bash
+uvicorn app.server:app --reload        # then open http://127.0.0.1:8000
+```
+* **Chat with memory:** each conversation is a `thread_id` saved by a checkpointer.
+* **Live trace:** every node that runs appears as it happens (`stream_mode="updates"`).
+* **Human approval:** `send_email` is "sensitive", so the graph pauses with `interrupt()` and the UI shows Approve / Deny.
+* **Graph + thread state tabs:** the compiled graph drawn as ASCII, and the saved messages / next node.
+* Runs offline with a rule-based demo model (try the sample chips). Set an API key in `.env` to use a real LLM.
+
+Reading order: `app/agent.py` (the graph) -> `app/server.py` (streaming it) -> the UI. API tests: `pytest tests/test_app.py`.
 
 ## Debugging toggles
 | How | What it gives you |
